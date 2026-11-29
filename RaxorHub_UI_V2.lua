@@ -5348,13 +5348,14 @@ function RaxorHub:Window(GuiConfig)
   })
 
   local gameThumb = InstNew("ImageLabel")
-  gameThumb.Size = U2(isMob and 0.5 or 0.52, 0, 1, 0)
-  gameThumb.Position = U2(isMob and 0.5 or 0.48, 0, 0, 0)
+  gameThumb.Size = U2(isMob and 0.5 or 0.52, -1, 1, -2)
+  gameThumb.Position = U2(isMob and 0.5 or 0.48, 0, 0, 1)
   gameThumb.BackgroundTransparency = 1
   gameThumb.Image = "rbxthumb://type=Asset&id=" .. tostring(game.PlaceId) .. "&w=420&h=420"
   gameThumb.ScaleType = Enum.ScaleType.Crop
   gameThumb.ZIndex = 28
   gameThumb.Parent = banner
+  AddCorner(gameThumb, 10)
   local imgGrad = InstNew("UIGradient", gameThumb)
   imgGrad.Transparency = NS_new({
     NSK_new(0, 1),
