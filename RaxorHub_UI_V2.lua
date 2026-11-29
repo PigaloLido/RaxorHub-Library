@@ -1519,7 +1519,8 @@ function RaxorHub:Window(GuiConfig)
 
   local MiniTitle = InstNew("TextLabel")
   MiniTitle.Name = "MiniTitle"
-  MiniTitle.Text = string.upper(type(GuiConfig.Title) == "string" and GuiConfig.Title or "RAXOR")
+  -- Strictly display "RAXOR" only (never append game name/Title to the floating mini pill)
+  MiniTitle.Text = "RAXOR"
   MiniTitle.Font = Fonts.Title
   MiniTitle.TextSize = 11
   MiniTitle.TextColor3 = Colors.White
