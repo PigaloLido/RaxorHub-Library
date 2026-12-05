@@ -3728,8 +3728,33 @@ function RaxorHub:Window(GuiConfig)
   sizeConstraint.MinSize = V2(145, 30)
   sizeConstraint.MaxSize = V2(240, 30)
 
+  local function GetOptionDisplay(opt)
+    if opt == nil then return "Select..." end
+    if type(opt) == "table" then
+      return ResolveText(opt, CurrentLanguage)
+    end
+    return tostring(opt)
+  end
+
+  local function GetOptionValue(opt)
+    if type(opt) == "table" then
+      return opt.Value or opt.EN or opt.TH or tostring(opt)
+    end
+    return opt
+  end
+
+  local function FindOptionByVal(val)
+    if val == nil then return nil end
+    for _, opt in ipairs(Config.Options or {}) do
+      if opt == val or GetOptionValue(opt) == val or (type(opt) == "table" and (opt.TH == val or opt.EN == val)) then
+        return opt
+      end
+    end
+    return val
+  end
+
   local Label = InstNew("TextLabel")
-  Label.Text = Config.Default or "Select..."
+  Label.Text = Config.Default and GetOptionDisplay(FindOptionByVal(Config.Default)) or "Select..."
   Label.Size = U2(1, -36, 1, 0)
   Label.Position = U2(0, 10, 0, 0)
   Label.BackgroundTransparency = 1
@@ -3837,14 +3862,16 @@ function RaxorHub:Window(GuiConfig)
     end
     local matchCount = 0
     for _, item in pairs(Config.Options or {}) do
-    if filter == "" or string.find(string.lower(tostring(item)), string.lower(tostring(filter))) then
+    local disp = GetOptionDisplay(item)
+    local val = GetOptionValue(item)
+    if filter == "" or string.find(string.lower(disp), string.lower(tostring(filter))) or string.find(string.lower(tostring(val)), string.lower(tostring(filter))) then
       matchCount = matchCount + 1
-      local isSelected = (item == currentlySelected)
+      local isSelected = (val == currentlySelected or item == currentlySelected)
       local itemBtn = InstNew("TextButton")
       itemBtn.Size = U2(1, -4, 0, 26)
       itemBtn.BorderSizePixel = 0
       itemBtn.AutoButtonColor = false
-      itemBtn.Text = "  " .. tostring(item)
+      itemBtn.Text = "  " .. disp
       itemBtn.Font = isSelected and Fonts.Title or Fonts.Medium
       itemBtn.TextSize = 12
       itemBtn.TextXAlignment = TXA_LEFT
@@ -3856,12 +3883,12 @@ function RaxorHub:Window(GuiConfig)
 
       itemBtn.Activated:Connect(function()
       PlayClickSound()
-      Label.Text = tostring(item)
-      currentlySelected = item
+      Label.Text = disp
+      currentlySelected = val
       CloseAllDropdowns()
       if syncConnection then syncConnection:Disconnect() end
-      UpdateState(Config.ID, item)
-      if Config.Callback then Config.Callback(item) end
+      UpdateState(Config.ID, val)
+      if Config.Callback then Config.Callback(val) end
       end)
     end
     end
@@ -3892,14 +3919,15 @@ function RaxorHub:Window(GuiConfig)
     UpdateListPosition()
   end
   function dropdownFunc:Update(val)
-    Label.Text = tostring(val)
-    currentlySelected = val
+    currentlySelected = GetOptionValue(FindOptionByVal(val))
+    Label.Text = GetOptionDisplay(FindOptionByVal(val))
   end
   function dropdownFunc:Set(val)
-    Label.Text = tostring(val)
-    currentlySelected = val
-    UpdateState(Config.ID, val)
-    if Config.Callback then Config.Callback(val) end
+    local actualVal = GetOptionValue(FindOptionByVal(val))
+    currentlySelected = actualVal
+    Label.Text = GetOptionDisplay(FindOptionByVal(val))
+    UpdateState(Config.ID, actualVal)
+    if Config.Callback then Config.Callback(actualVal) end
   end
 
   if Config.ID then
@@ -3907,12 +3935,22 @@ function RaxorHub:Window(GuiConfig)
     Type = "Dropdown",
     Default = Config.Default,
     Update = function(val)
-      Label.Text = tostring(val)
-      currentlySelected = val
+      currentlySelected = GetOptionValue(FindOptionByVal(val))
+      Label.Text = GetOptionDisplay(FindOptionByVal(val))
     end,
     Callback = Config.Callback or function() end
     }
   end
+
+  RaxorHub:RegisterLanguageCallback(function()
+    if Label and Label.Parent then
+      Label.Text = currentlySelected ~= nil and GetOptionDisplay(FindOptionByVal(currentlySelected)) or "Select..."
+    end
+    if List and List.Visible then
+      Populate(SearchBox.Text)
+      UpdateListPosition()
+    end
+  end)
 
   DropdownClickBtn.Activated:Connect(function()
     PlayClickSound()
