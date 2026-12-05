@@ -3753,14 +3753,20 @@ function RaxorHub:Window(GuiConfig)
     return val
   end
 
+  local function GetOptionTextSize(disp)
+    local isTH = CurrentLanguage == "TH" or IsThaiText(disp)
+    return isTH and 15 or 12, isTH
+  end
+
   local Label = InstNew("TextLabel")
-  Label.Text = Config.Default and GetOptionDisplay(FindOptionByVal(Config.Default)) or "Select..."
+  local initDisp = Config.Default and GetOptionDisplay(FindOptionByVal(Config.Default)) or "Select..."
+  Label.Text = initDisp
   Label.Size = U2(1, -36, 1, 0)
   Label.Position = U2(0, 10, 0, 0)
   Label.BackgroundTransparency = 1
   Label.TextColor3 = Colors.Text
   Label.Font = Fonts.Medium
-  Label.TextSize = 12
+  Label.TextSize = (GetOptionTextSize(initDisp))
   Label.TextXAlignment = TXA_LEFT
   Label.TextTruncate = TruncEnd
   Label.ClipsDescendants = true
@@ -3867,13 +3873,14 @@ function RaxorHub:Window(GuiConfig)
     if filter == "" or string.find(string.lower(disp), string.lower(tostring(filter))) or string.find(string.lower(tostring(val)), string.lower(tostring(filter))) then
       matchCount = matchCount + 1
       local isSelected = (val == currentlySelected or item == currentlySelected)
+      local optSize, optIsTH = GetOptionTextSize(disp)
       local itemBtn = InstNew("TextButton")
-      itemBtn.Size = U2(1, -4, 0, 26)
+      itemBtn.Size = U2(1, -4, 0, optIsTH and 30 or 26)
       itemBtn.BorderSizePixel = 0
       itemBtn.AutoButtonColor = false
       itemBtn.Text = "  " .. disp
       itemBtn.Font = isSelected and Fonts.Title or Fonts.Medium
-      itemBtn.TextSize = 12
+      itemBtn.TextSize = optSize
       itemBtn.TextXAlignment = TXA_LEFT
       itemBtn.ZIndex = 9502
       itemBtn.BackgroundColor3 = isSelected and Colors.Accent or Colors.CardBg
@@ -3884,6 +3891,7 @@ function RaxorHub:Window(GuiConfig)
       itemBtn.Activated:Connect(function()
       PlayClickSound()
       Label.Text = disp
+      Label.TextSize = (GetOptionTextSize(disp))
       currentlySelected = val
       CloseAllDropdowns()
       if syncConnection then syncConnection:Disconnect() end
@@ -3944,7 +3952,9 @@ function RaxorHub:Window(GuiConfig)
 
   RaxorHub:RegisterLanguageCallback(function()
     if Label and Label.Parent then
-      Label.Text = currentlySelected ~= nil and GetOptionDisplay(FindOptionByVal(currentlySelected)) or "Select..."
+      local txt = currentlySelected ~= nil and GetOptionDisplay(FindOptionByVal(currentlySelected)) or "Select..."
+      Label.Text = txt
+      Label.TextSize = (GetOptionTextSize(txt))
     end
     if List and List.Visible then
       Populate(SearchBox.Text)
