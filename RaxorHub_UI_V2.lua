@@ -682,7 +682,7 @@ local function MakeDraggable(obj, dragPart)
   end)
   if pcallOk and objs then
     for _, g in ipairs(objs) do
-    if g:IsA("GuiButton") or g:IsA("TextBox") then
+    if g:IsDescendantOf(obj) and (g:IsA("GuiButton") or g:IsA("TextBox")) then
       return
     end
     end
