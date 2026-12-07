@@ -51,6 +51,13 @@ end
 local RaxorHub
 local BaseCfgDir = "RaxorHub_Configs"
 local ConfigFolder, AutoloadFile
+local function GetSafeUserId()
+  local ok, uid = pcall(function()
+  local lp = game:GetService("Players").LocalPlayer
+  return lp and lp.UserId or 0
+  end)
+  return (ok and uid and uid ~= 0) and tostring(uid) or "0"
+end
 local function EnsureCfgDir()
   if isfolder and makefolder then
   pcall(function()
@@ -1036,10 +1043,37 @@ function RaxorHub:ResetAllSettings()
   end
 end
 
+function RaxorHub:GetAutoloadMode()
+  local modeFile = ConfigFolder .. "/autoload_mode_" .. GetSafeUserId() .. ".txt"
+  if SafeIsFile(modeFile) then
+  local content = SafeReadFile(modeFile)
+  if content and content:match("shared") then
+    return "shared"
+  end
+  end
+  return "user"
+end
+
+function RaxorHub:SetAutoloadMode(mode)
+  local m = (mode == "shared") and "shared" or "user"
+  local modeFile = ConfigFolder .. "/autoload_mode_" .. GetSafeUserId() .. ".txt"
+  SafeWriteFile(modeFile, m)
+  if RaxorHub.RefreshPresetsList then
+  pcall(function() RaxorHub.RefreshPresetsList() end)
+  end
+end
+
+local function GetActiveAutoloadPath()
+  if RaxorHub:GetAutoloadMode() == "shared" then
+  return AutoloadFile
+  end
+  return ConfigFolder .. "/autoload_" .. GetSafeUserId() .. ".txt"
+end
+
 function RaxorHub:SetAutoload(name)
   if not name or name == "" or name == "---" then return end
   local cleanName = name:gsub("%.json$", "")
-  SafeWriteFile(AutoloadFile, cleanName)
+  SafeWriteFile(GetActiveAutoloadPath(), cleanName)
   RaxorHub:Notify({
   Title = "Autoload Set",
   Content = "Set autoload to '" .. cleanName .. "'.",
@@ -1054,8 +1088,9 @@ function RaxorHub:SetAutoload(name)
 end
 
 function RaxorHub:GetAutoload()
-  if SafeIsFile(AutoloadFile) then
-  local content = SafeReadFile(AutoloadFile)
+  local path = GetActiveAutoloadPath()
+  if SafeIsFile(path) then
+  local content = SafeReadFile(path)
   if content and content ~= "" and content ~= "None" then
   local trimmed = content:match("^%s*(.-)%s*$")
   if trimmed ~= "" and trimmed ~= "None" then return trimmed end
@@ -1065,8 +1100,9 @@ function RaxorHub:GetAutoload()
 end
 
 function RaxorHub:ResetAutoload()
-  if SafeIsFile(AutoloadFile) then
-  SafeDelFile(AutoloadFile)
+  local path = GetActiveAutoloadPath()
+  if SafeIsFile(path) then
+  SafeDelFile(path)
   end
   RaxorHub:Notify({
   Title = "Autoload Reset",
@@ -1846,10 +1882,58 @@ function RaxorHub:Window(GuiConfig)
   end)
   AttachTooltip(AddConfigBtn, "Save New Preset")
 
+  local ScopeFrame = InstNew("Frame")
+  ScopeFrame.Name = "AutoloadScopeFrame"
+  ScopeFrame.Size = U2(1, -20, 0, 28)
+  ScopeFrame.Position = U2(0, 10, 0, 86)
+  ScopeFrame.BackgroundColor3 = Colors.CardBg
+  ScopeFrame.ZIndex = 6002
+  ScopeFrame.Parent = PresetsModal
+  AddCorner(ScopeFrame, 6)
+  AddStroke(ScopeFrame, Colors.Border, 1)
+
+  local ScopeUserBtn = InstNew("TextButton")
+  ScopeUserBtn.Size = U2(0.5, -2, 1, -4)
+  ScopeUserBtn.Position = U2(0, 2, 0, 2)
+  ScopeUserBtn.Font = Fonts.Medium
+  ScopeUserBtn.TextSize = 11
+  ScopeUserBtn.AutoButtonColor = false
+  ScopeUserBtn.ZIndex = 6003
+  ScopeUserBtn.Parent = ScopeFrame
+  AddCorner(ScopeUserBtn, 5)
+
+  local ScopeSharedBtn = InstNew("TextButton")
+  ScopeSharedBtn.Size = U2(0.5, -2, 1, -4)
+  ScopeSharedBtn.Position = U2(0.5, 0, 0, 2)
+  ScopeSharedBtn.Font = Fonts.Medium
+  ScopeSharedBtn.TextSize = 11
+  ScopeSharedBtn.AutoButtonColor = false
+  ScopeSharedBtn.ZIndex = 6003
+  ScopeSharedBtn.Parent = ScopeFrame
+  AddCorner(ScopeSharedBtn, 5)
+
+  local function UpdateScopeButtons()
+  local isShared = (RaxorHub:GetAutoloadMode() == "shared")
+  local pName = "User"
+  pcall(function()
+    local lp = game:GetService("Players").LocalPlayer
+    if lp and lp.Name then pName = lp.Name end
+  end)
+  ScopeUserBtn.Text = "👤 Per ID (" .. pName .. ")"
+  ScopeSharedBtn.Text = "🌐 Shared (All IDs)"
+  ScopeUserBtn.BackgroundColor3 = (not isShared) and Colors.Accent or Color3.fromRGB(0, 0, 0)
+  ScopeUserBtn.BackgroundTransparency = (not isShared) and 0 or 1
+  ScopeUserBtn.TextColor3 = (not isShared) and Colors.White or Colors.SubText
+  ScopeSharedBtn.BackgroundColor3 = isShared and Colors.Accent or Color3.fromRGB(0, 0, 0)
+  ScopeSharedBtn.BackgroundTransparency = isShared and 0 or 1
+  ScopeSharedBtn.TextColor3 = isShared and Colors.White or Colors.SubText
+  end
+  UpdateScopeButtons()
+
   local PresetsScroll = InstNew("ScrollingFrame")
   PresetsScroll.Name = "PresetsScroll"
-  PresetsScroll.Size = U2(1, -20, 1, -134)
-  PresetsScroll.Position = U2(0, 10, 0, 88)
+  PresetsScroll.Size = U2(1, -20, 1, -166)
+  PresetsScroll.Position = U2(0, 10, 0, 120)
   PresetsScroll.BackgroundTransparency = 1
   PresetsScroll.BorderSizePixel = 0
   PresetsScroll.ScrollBarThickness = 3
@@ -1926,6 +2010,7 @@ function RaxorHub:Window(GuiConfig)
   AttachTooltip(FooterResetBtn, "Clear Autoload")
 
   local function RefreshPresetsList()
+  UpdateScopeButtons()
   for _, c in pairs(PresetsScroll:GetChildren()) do
   if not c:IsA("UIListLayout") and not c:IsA("UIPadding") then
   c:Destroy()
@@ -2084,6 +2169,16 @@ function RaxorHub:Window(GuiConfig)
   end
   end
   RaxorHub.RefreshPresetsList = RefreshPresetsList
+
+  BindClick(ScopeUserBtn, function()
+  PlayClickSound()
+  RaxorHub:SetAutoloadMode("user")
+  end)
+
+  BindClick(ScopeSharedBtn, function()
+  PlayClickSound()
+  RaxorHub:SetAutoloadMode("shared")
+  end)
 
   BindClick(FooterResetBtn, function()
   PlayClickSound()
