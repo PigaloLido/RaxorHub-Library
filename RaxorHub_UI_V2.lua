@@ -3047,9 +3047,8 @@ function RaxorHub:Window(GuiConfig)
   TabLabel.Text = ResolveText(tabNameRaw, CurrentLanguage)
   TabLabel.Size = U2(1, -44, 1, 0)
   TabLabel.Position = U2(0, 38, 0, 0)
-  local isThaiInit = CurrentLanguage == "TH" or IsThaiText(TabLabel.Text)
   TabLabel.Font = Fonts.Medium
-  TabLabel.TextSize = isThaiInit and 15 or 13
+  TabLabel.TextSize = 13
   TabLabel.TextColor3 = Colors.SubText
   TabLabel.TextXAlignment = TXA_LEFT
   TabLabel.BackgroundTransparency = 1
@@ -3071,8 +3070,8 @@ function RaxorHub:Window(GuiConfig)
     if b:FindFirstChild("Frame") and b.Frame:FindFirstChild("Label") then
       local isThaiTab = CurrentLanguage == "TH" or IsThaiText(b.Frame.Label.Text)
       b.Frame.Label.TextColor3 = isThaiTab and C3_RGB(180, 186, 200) or Colors.SubText
-      b.Frame.Label.Font = Fonts.Medium
-      b.Frame.Label.TextSize = isThaiTab and 15 or 13
+      b.Frame.Label.Font = isThaiTab and Fonts.Title or Fonts.Medium
+      b.Frame.Label.TextSize = math.round(GetScaledTextSize(13, isThaiTab and "TH" or "EN"))
       if b.Frame:FindFirstChild("Icon") then
       b.Frame.Icon.ImageColor3 = Colors.SubText
       end
@@ -3084,7 +3083,7 @@ function RaxorHub:Window(GuiConfig)
   TabLabel.TextColor3 = Colors.White
   TabLabel.Font = Fonts.Title
   local isThaiActive = CurrentLanguage == "TH" or IsThaiText(TabLabel.Text)
-  TabLabel.TextSize = isThaiActive and 15 or 13
+  TabLabel.TextSize = math.round(GetScaledTextSize(13, isThaiActive and "TH" or "EN"))
   TabIcon.ImageColor3 = Colors.Accent
   RaxorHub.ActivePage = Page
   RaxorHub.ActiveTabName = tabNameStr
@@ -3095,6 +3094,12 @@ function RaxorHub:Window(GuiConfig)
     TopBreadcrumb.Font = Fonts.Title
   end
   end
+
+  RaxorHub:RegisterLanguageCallback(function()
+  if Page.Visible and UpdateTabVisuals then
+    UpdateTabVisuals()
+  end
+  end)
 
   local function ActivateTab()
   PlayClickSound()
@@ -3172,8 +3177,10 @@ function RaxorHub:Window(GuiConfig)
     local stroke = b:FindFirstChildOfClass("UIStroke")
     if stroke then stroke.Color = Colors.Border end
     if b:FindFirstChild("Label") then
+      local isThaiTab = CurrentLanguage == "TH" or IsThaiText(b.Label.Text)
       b.Label.TextColor3 = Colors.SubText
-      b.Label.Font = Fonts.Medium
+      b.Label.Font = isThaiTab and Fonts.Title or Fonts.Medium
+      b.Label.TextSize = math.round(GetScaledTextSize(12, isThaiTab and "TH" or "EN"))
     end
     if b:FindFirstChild("Icon") then
       b.Icon.ImageColor3 = Colors.SubText
@@ -3184,9 +3191,17 @@ function RaxorHub:Window(GuiConfig)
   btnStroke.Color = Colors.Accent
   TabLabel.TextColor3 = Colors.White
   TabLabel.Font = Fonts.Title
+  local isThaiActive = CurrentLanguage == "TH" or IsThaiText(TabLabel.Text)
+  TabLabel.TextSize = math.round(GetScaledTextSize(12, isThaiActive and "TH" or "EN"))
   TabIcon.ImageColor3 = Colors.Accent
   RaxorHub.ActivePage = Page
   end
+
+  RaxorHub:RegisterLanguageCallback(function()
+  if Page.Visible and UpdateTabVisuals then
+    UpdateTabVisuals()
+  end
+  end)
 
   local function ActivateTab()
   PlayClickSound()
