@@ -3047,8 +3047,9 @@ function RaxorHub:Window(GuiConfig)
   TabLabel.Text = ResolveText(tabNameRaw, CurrentLanguage)
   TabLabel.Size = U2(1, -44, 1, 0)
   TabLabel.Position = U2(0, 38, 0, 0)
+  local isThaiInit = CurrentLanguage == "TH" or IsThaiText(TabLabel.Text)
   TabLabel.Font = Fonts.Medium
-  TabLabel.TextSize = 13
+  TabLabel.TextSize = isThaiInit and 15 or 13
   TabLabel.TextColor3 = Colors.SubText
   TabLabel.TextXAlignment = TXA_LEFT
   TabLabel.BackgroundTransparency = 1
@@ -3070,7 +3071,7 @@ function RaxorHub:Window(GuiConfig)
     if b:FindFirstChild("Frame") and b.Frame:FindFirstChild("Label") then
       local isThaiTab = CurrentLanguage == "TH" or IsThaiText(b.Frame.Label.Text)
       b.Frame.Label.TextColor3 = isThaiTab and C3_RGB(180, 186, 200) or Colors.SubText
-      b.Frame.Label.Font = Fonts.Title
+      b.Frame.Label.Font = Fonts.Medium
       b.Frame.Label.TextSize = isThaiTab and 15 or 13
       if b.Frame:FindFirstChild("Icon") then
       b.Frame.Icon.ImageColor3 = Colors.SubText
