@@ -265,7 +265,7 @@ local TranslationDict = {
   ["Halloween"] = { TH = "ฮาโลวีน (Halloween)", EN = "Halloween" },
   ["Galaxy"] = { TH = "กาแล็กซี (Galaxy)", EN = "Galaxy" },
   ["Reset Config to Default"] = { TH = "รีเซ็ตการตั้งค่าเป็นค่าเริ่มต้น", EN = "Reset Config to Default" },
-  ["คืนค่าการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้น"] = { TH = "คืนค่าการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้น", EN = "Restore all configurations to default" },
+  ["คืนค่าการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้น"] = { TH = "คืนค่าการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้น (ยกเว้นแท็บตั้งค่า)", EN = "Restore all configurations to default (except the Settings tab)" },
   ["Reset"] = { TH = "รีเซ็ต", EN = "Reset" },
   ["Settings Reset"] = { TH = "รีเซ็ตสำเร็จ", EN = "Settings Reset" },
   ["คืนค่าการตั้งค่าทั้งหมดเรียบร้อยแล้ว!"] = { TH = "คืนค่าการตั้งค่าทั้งหมดเรียบร้อยแล้ว!", EN = "All configurations have been reset to default!" },
@@ -1003,9 +1003,30 @@ local function UpdateState(id, value)
   end
 end
 
+-- Controls on the Settings tab (UI keybind, theme color, wallpaper, Anti AFK, ...) are never reset
+local function IsSettingsTabObject(id, obj)
+  if type(id) == "string" and id:sub(1, 6) == "Raxor_" then return true end
+  local page = RaxorHub.SettingsPage
+  local inst = obj and obj.Instance
+  if page and typeof(inst) == "Instance" then
+  local ok, res = pcall(function() return inst:IsDescendantOf(page) end)
+  return ok and res == true
+  end
+  return false
+end
+
 function RaxorHub:ResetAllSettings()
-  RaxorHub.ConfigData = {}
-  for _, obj in pairs(RaxorHub.Objects) do
+  local kept = {}
+  for id, obj in pairs(RaxorHub.Objects) do
+  if IsSettingsTabObject(id, obj) and RaxorHub.ConfigData and RaxorHub.ConfigData[id] ~= nil then
+  kept[id] = RaxorHub.ConfigData[id]
+  end
+  end
+  RaxorHub.ConfigData = kept
+  for id, obj in pairs(RaxorHub.Objects) do
+  if IsSettingsTabObject(id, obj) then
+  continue
+  end
   if obj.Type == "Keybind" then
   pcall(function()
   if obj.Stop then obj.Stop()
@@ -6045,6 +6066,7 @@ function RaxorHub:Window(GuiConfig)
   LayoutOrder = 9999
   })
   window.SettingsTab = SettingsTab
+  RaxorHub.SettingsPage = SettingsTab.Page
 
   local SettingsSec = SettingsTab:AddSection("Menu & Keybinds", "การตั้งค่าปุ่มและหน้าต่าง", nil, "Left")
   SettingsSec:AddKeybind({
